@@ -1,0 +1,395 @@
+---
+/**
+ * Contact: commissions, screenings, exhibitions, interviews. Two drops meeting at the
+ * head of the page; one sentence and the direct address on the left; on the right a short
+ * form that becomes an email in the visitor's own mail app (src/scripts/contact.ts). The
+ * site itself sends and stores nothing. Texts and the list of kinds are edited in
+ * /admin → 의뢰·연락; the address of the studio comes from 소개, the email from 사이트 설정.
+ */
+import Base from '../layouts/Base.astro';
+import Band from '../components/Band.astro';
+import T from '../components/T.astro';
+import { getEntry } from 'astro:content';
+import { getSettings, navItems } from '../lib/site';
+
+const s = await getSettings();
+const nav = navItems(s).find((n) => n.key === 'contact')!;
+const c = (await getEntry('pages', 'contact'))?.data;
+const address = (await getEntry('pages', 'about'))?.data.address;
+const kinds = c?.kinds ?? [];
+---
+<Base title={{ en: nav.en, ko: nav.ko }} description={[c?.statement_en, s.description_en].filter(Boolean).join(' ')} current="contact" page="contact">
+  <Band en={nav.en} ko={nav.ko} seed={9} shape="meet">
+    <span><span data-l="en" lang="ko">{nav.ko}</span><span data-l="ko" lang="en">{nav.en}</span></span>
+  </Band>
+
+  <div class="page page--band contact">
+    <div class="say">
+      {(c?.statement_en || c?.statement_ko) && (
+        <div data-reveal="fade" style="--d:150">
+          <T as="p" class="say__line" en={c?.statement_en} ko={c?.statement_ko} />
+        </div>
+      )}
+      {(c?.text_en || c?.text_ko) && (
+        <div data-reveal="fade" style="--d:500">
+          <T block class="say__text" en={c?.text_en} ko={c?.text_ko} />
+        </div>
+      )}
+    </div>
+
+    <div class="direct" data-reveal="fade" style="--d:300">
+      {s.email && (
+        <p class="direct__row">
+          <a class="direct__mail" href={`mailto:${s.email}`}>{s.email}</a>
+          <button class="direct__copy" type="button" data-copy-mail={s.email} aria-live="polite">
+            <span class="is-before"><T en="Copy" ko="복사" /></span>
+            <span class="is-after"><T en="Copied" ko="복사됨" /></span>
+          </button>
+        </p>
+      )}
+      <ul class="direct__links">
+        {s.instagram && <li><a class="text-link" href={s.instagram} target="_blank" rel="me noopener">Instagram</a></li>}
+        {s.youtube && <li><a class="text-link" href={s.youtube} target="_blank" rel="me noopener">YouTube</a></li>}
+        {s.links.map((l) => <li><a class="text-link" href={l.url} target="_blank" rel="noopener">{l.label ?? l.url}</a></li>)}
+      </ul>
+      {address && <p class="direct__addr">{address}</p>}
+    </div>
+
+    {
+      s.email && (
+        <form class="form" data-contact={s.email} action={`mailto:${s.email}`} method="post" enctype="text/plain" data-reveal="fade" style="--d:300">
+          {kinds.length > 0 && (
+            <fieldset class="kinds">
+              <legend class="label"><T en="What is it about?" ko="어떤 일인가요?" /></legend>
+              <div class="kinds__list">
+                {kinds.map((k) => {
+                  const en = k.title_en ?? k.title_ko;
+                  const ko = k.title_ko ?? k.title_en;
+                  return (
+                    <label class="kind">
+                      <input type="radio" name="kind" value={en} data-en={en} data-ko={ko} />
+                      <T as="span" class="kind__t" en={en} ko={ko} />
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+          <label class="field">
+            <span class="label"><T en="Your name and company" ko="이름과 소속" /></span>
+            <input type="text" name="name" autocomplete="name" maxlength="100" required />
+          </label>
+          <div class="pair">
+            <label class="field">
+              <span class="label"><T en="Schedule (optional)" ko="일정 (선택)" /></span>
+              <input type="text" name="schedule" autocomplete="off" maxlength="120" />
+            </label>
+            <label class="field">
+              <span class="label"><T en="Budget (optional)" ko="예산 (선택)" /></span>
+              <input type="text" name="budget" autocomplete="off" maxlength="120" />
+            </label>
+          </div>
+          <label class="field">
+            <span class="label"><T en="Message" ko="내용" /></span>
+            <textarea name="message" rows="6" required></textarea>
+          </label>
+          <div class="send">
+            <button class="send__btn" type="submit"><T en="Write the email" ko="메일 쓰기" /></button>
+            <p class="send__hint"><T en="Opens your mail app with this message filled in." ko="적은 내용이 담긴 채로 메일 앱이 열립니다." /></p>
+          </div>
+          <div class="after" role="status">
+            <div class="after__in" data-after hidden>
+              <p class="on-opened">
+                <T
+                  en={`Your mail app should be open now. If nothing opened, copy the message and send it to ${s.email}.`}
+                  ko={`메일 앱이 열렸을 거예요. 열리지 않았다면 내용을 복사해 ${s.email}으로 보내 주세요.`}
+                />
+              </p>
+              <p class="on-long">
+                <T
+                  en={`The message is long, so it has been copied. Paste it into the mail that opened, or send it to ${s.email}.`}
+                  ko={`내용이 길어서 복사해 두었어요. 열린 메일에 붙여 넣거나 ${s.email}으로 보내 주세요.`}
+                />
+              </p>
+              <p class="on-copied">
+                <T en={`Copied. Paste it into a mail to ${s.email}.`} ko={`복사했어요. ${s.email}으로 보내는 메일에 붙여 넣어 주세요.`} />
+              </p>
+              <p class="on-select">
+                <T
+                  en={`Please copy the message below and send it to ${s.email}.`}
+                  ko={`아래 내용을 복사해 ${s.email}으로 보내 주세요.`}
+                />
+              </p>
+              <textarea class="after__out" data-out rows="8" readonly hidden aria-label="Message" data-aria-en="Message" data-aria-ko="내용"></textarea>
+              <button class="after__copy text-link" type="button" data-copy-message><T en="Copy the message" ko="내용 복사" /></button>
+            </div>
+          </div>
+        </form>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import '../scripts/reveal';
+  import '../scripts/contact';
+</script>
+
+<style>
+  .contact {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'say say say say say . form form form form form form'
+      'dir dir dir dir dir . form form form form form form';
+    column-gap: clamp(14px, 2vw, 32px);
+    row-gap: clamp(36px, 3.6vw, 52px);
+    align-items: start;
+  }
+
+  /* the sentence */
+  .say {
+    grid-area: say;
+    display: grid;
+    gap: 18px;
+  }
+  .say__line {
+    font: 400 clamp(30px, 2.9vw, 44px) / 1.1 var(--f-display);
+    letter-spacing: -0.012em;
+    max-width: 21ch;
+    text-wrap: balance;
+  }
+  :global(html[data-lang='ko']) .say__line {
+    font-size: clamp(24px, 2.2vw, 34px);
+    line-height: 1.38;
+    letter-spacing: -0.01em;
+    max-width: 19ch;
+  }
+  .say__text {
+    max-width: 40ch;
+    text-wrap: pretty;
+    font-size: 17px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+
+  /* straight to the inbox */
+  .direct {
+    grid-area: dir;
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+  .direct__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 18px;
+  }
+  .direct__mail {
+    font: 400 clamp(24px, 2vw, 30px) / 1.15 var(--f-display);
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+    text-decoration-color: var(--line);
+  }
+  .direct__mail:hover {
+    text-decoration-color: currentColor;
+  }
+  .direct__copy {
+    padding: 10px 0;
+    font: 500 14px/1 var(--f-nav);
+    color: var(--ink-2);
+  }
+  .direct__copy:hover {
+    color: var(--ink);
+  }
+  .direct__copy .is-after,
+  .direct__copy.is-copied .is-before {
+    display: none;
+  }
+  .direct__copy.is-copied .is-after {
+    display: inline;
+    color: var(--ink);
+  }
+  :global(html:not(.js)) .direct__copy {
+    display: none;
+  }
+  .direct__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    font: 500 15px/1 var(--f-nav);
+  }
+  .direct__addr {
+    margin-top: 8px;
+    white-space: pre-line;
+    color: var(--ink-2);
+    font: 400 14px/1.6 var(--f-nav);
+  }
+
+  /* the form: a letter on ruled lines, no boxes */
+  .form {
+    grid-area: form;
+    display: grid;
+    gap: 28px;
+    padding-top: 4px;
+  }
+  .label {
+    display: block;
+    padding: 0;
+    font: 500 14px/1.4 var(--f-nav);
+    letter-spacing: 0.01em;
+    color: var(--ink-2);
+  }
+  .kinds {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .kinds__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 26px;
+    margin-top: 10px;
+  }
+  .kind {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+  }
+  .kind input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .kind__t {
+    display: inline-block;
+    padding: 6px 0 8px;
+    font: 400 clamp(22px, 1.7vw, 26px) / 1.15 var(--f-display);
+    color: var(--ink-2);
+    background: linear-gradient(currentColor, currentColor) left 100% / 0 1px no-repeat;
+    transition:
+      color 200ms ease,
+      background-size 320ms ease;
+  }
+  :global(html[data-lang='ko']) .kind__t {
+    font-size: clamp(19px, 1.45vw, 22px);
+  }
+  .kind:hover .kind__t {
+    color: var(--ink);
+  }
+  .kind input:checked + .kind__t {
+    color: var(--ink);
+    background-size: 100% 1px;
+  }
+  .kind input:focus-visible + .kind__t {
+    outline: 1.5px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .field {
+    display: block;
+    min-width: 0;
+  }
+  .field input,
+  .field textarea,
+  .after__out {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 8px 0 12px;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--ink) 42%, transparent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 400 18px/1.6 var(--f-ui);
+    transition: border-color 200ms ease;
+  }
+  .field textarea,
+  .after__out {
+    resize: vertical;
+    min-height: 7.2em;
+  }
+  .field input:hover,
+  .field textarea:hover {
+    border-bottom-color: color-mix(in srgb, var(--ink) 70%, transparent);
+  }
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-bottom-color: var(--ink);
+    box-shadow: 0 1px 0 var(--ink);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 44px);
+  }
+  .send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+  }
+  .send__btn {
+    padding: 16px 26px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--ground);
+    font: 500 16px/1 var(--f-nav);
+    transition: opacity 200ms ease;
+  }
+  .send__btn:hover {
+    opacity: 0.86;
+  }
+  .send__hint {
+    font: 400 14px/1.5 var(--f-ui);
+    color: var(--ink-2);
+  }
+  .after__in {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    max-width: 56ch;
+  }
+  .after__in p {
+    display: none;
+  }
+  .after__in[data-state='opened'] .on-opened,
+  .after__in[data-state='long'] .on-long,
+  .after__in[data-state='copied'] .on-copied,
+  .after__in[data-state='select'] .on-select {
+    display: block;
+  }
+  .after__copy {
+    padding: 8px 0;
+    font: 500 15px/1 var(--f-nav);
+  }
+
+  @media (max-width: 860px) {
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-template-areas: 'say' 'form' 'dir';
+      row-gap: 48px;
+    }
+    .say__line,
+    :global(html[data-lang='ko']) .say__line {
+      max-width: 20ch;
+    }
+  }
+  @media (max-width: 480px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 30px;
+    }
+  }
+</style>

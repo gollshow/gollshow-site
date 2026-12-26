@@ -75,7 +75,7 @@ const mark = wordmarkOf(settings);
     left: 0;
     right: 0;
     height: var(--top-h);
-    padding: 0 28px;
+    padding: 0 var(--edge);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -152,9 +152,6 @@ const mark = wordmarkOf(settings);
     padding: 8px 0;
   }
   @media (max-width: 760px) {
-    .top {
-      padding: 0 16px;
-    }
     .nav {
       gap: 16px;
     }

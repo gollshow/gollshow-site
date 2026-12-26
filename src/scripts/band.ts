@@ -1,13 +1,13 @@
 /**
  * Inner pages: a watercolour shape at the top of the sheet in four pigments. Each page
- * has its own shape (a stroke, a pool, a diagonal, a veil, a ring, a pour) and seed.
+ * has its own shape (a stroke, a pool, a diagonal, a veil, a ring, a pour, two drops meeting) and seed.
  * The pigment flows very slowly; a click or tap on it lets one drop fall (a ripple and
  * a bloom of colour). The colours can be changed from outside with a "pigments" event
  * (the art pages send the open work's colours). It only draws while it is on screen and
  * the tab is visible; reduced motion gets one still frame. No WebGL: a CSS wash.
  */
 
-const SHAPES: Record<string, number> = { stroke: 0, pool: 1, diagonal: 2, veil: 3, ring: 4, pour: 5 };
+const SHAPES: Record<string, number> = { stroke: 0, pool: 1, diagonal: 2, veil: 3, ring: 4, pour: 5, meet: 6 };
 
 const FS = `precision highp float;
 uniform vec2 R; uniform float T; uniform float D; uniform float S; uniform float K;
@@ -48,10 +48,15 @@ void main(){
  } else if(K<4.5){ // a ring, like a drop landing on water
   vec2 d=(uv-vec2(.74,.5))*vec2(asp,1.); float rr=length(d)/max(1.,asp*.42)+nz*.06;
   m=smoothstep(.2,.24,rr)*(1.-smoothstep(.34,.38,rr))+ (1.-smoothstep(.06,.09,rr+nz*.05))*.9;
- } else { // a pour down the right side, with drips
+ } else if(K<5.5){ // a pour down the right side, with drips
   float x=uv.x+nz*.05; float col=smoothstep(.58,.62,x+e3*.06)*(1.-smoothstep(.84,.88,x+e3*.06));
   float drip=.1+(fbm(vec2(uv.x*9.+S,2.))-.5)*.5;
   m=col*smoothstep(drip,drip+.05,uv.y);
+ } else { // two drops meeting
+  float k=max(1.,asp*.42);
+  float a=length((uv-vec2(.69,.55))*vec2(asp,1.))/k-.25, b=length((uv-vec2(.88,.41))*vec2(asp,1.))/k-.15;
+  float w=clamp(.5+.5*(b-a)/.12,0.,1.); float dd=mix(b,a,w)-.12*w*(1.-w)+nz*.07+e1*.04;
+  m=1.-smoothstep(-.02,.04,dd);
  }
  m=clamp(m,0.,1.);
  float rim=m*(1.-m)*4.;

@@ -14,8 +14,12 @@
   --veil: rgba(242, 240, 235, 0.92);
 
   --gutter: clamp(16px, 4vw, 56px);
-  --top-h: 64px;
-  --max: 1480px;
+  --top-h: 56px;
+  /* one sheet for every page: content never wider than this, growing a little on large screens */
+  --max: clamp(1280px, 76vw, 1560px);
+  /* the same edge for things laid over the full width (menu, sound switch) */
+  --edge: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
+  --col-gap: clamp(16px, 2.3vw, 36px);
   color-scheme: light;
 }
 :root[data-bg='black'] {
@@ -159,7 +163,11 @@ html[data-lang='ko'] body {
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
-  padding: calc(var(--top-h) + clamp(28px, 6vw, 72px)) var(--gutter) clamp(72px, 10vw, 140px);
+  padding: calc(var(--top-h) + clamp(28px, 6vw, 72px)) var(--gutter) clamp(56px, 6vw, 88px);
+}
+/* under the head of the page (Band) */
+.page--band {
+  padding-top: clamp(24px, 2.8vw, 40px);
 }
 .page-title {
   font: 400 clamp(36px, 4.6vw, 60px) / 1.05 var(--f-display);
@@ -174,9 +182,7 @@ html[data-lang='ko'] body {
   font: 400 14px/1.5 var(--f-ui);
 }
 .section-title {
-  font: 500 14px/1.4 var(--f-nav);
-  letter-spacing: 0.01em;
-  color: var(--ink-2);
+  font: 400 clamp(25px, 2.1vw, 32px) / 1.1 var(--f-display);
   margin-bottom: 18px;
 }
 
@@ -292,5 +298,38 @@ html[data-lang='ko'] body {
   .js [data-reveal].is-done {
     transition-duration: 0.6s;
     transition-delay: 0s;
+  }
+}
+
+/* Films in a grid of three (src/components/FilmTile.astro): the film page, a film's "Other
+   films", and About. With --lead the large film takes two columns and two rows. */
+.film-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px var(--col-gap);
+  align-items: start;
+}
+.film-grid--lead > .is-lead {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+@media (max-width: 960px) {
+  .film-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .film-grid--lead > .is-lead {
+    grid-row: auto;
+  }
+}
+@media (max-width: 640px) {
+  .film-grid {
+    gap: 28px 14px;
+  }
+}
+/* pointing at one film keeps it sharp; the others go softly out of focus */
+@media (hover: hover) and (pointer: fine) {
+  .film-grid:has(> .film:hover) > .film:not(:hover) {
+    opacity: 0.5;
+    filter: blur(2px);
   }
 }

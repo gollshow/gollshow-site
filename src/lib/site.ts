@@ -20,6 +20,7 @@ export const NAV = [
   { key: 'digital', path: '/digital/', en: 'Digital', ko: '디지털', m: 'digital' },
   { key: 'music', path: '/music/', en: 'Music', ko: '음악', m: 'music' },
   { key: 'about', path: '/about/', en: 'About', ko: '소개', m: 'about' },
+  { key: 'contact', path: '/contact/', en: 'Contact', ko: '의뢰·연락', m: 'contact' },
 ] as const;
 export type NavKey = (typeof NAV)[number]['key'];
 
@@ -55,8 +56,9 @@ export const UI = {
   draft: { en: 'Draft — not published. Visible only on the local preview.', ko: '초안 — 공개 전입니다. 로컬 미리보기에서만 보입니다.' },
   allFilms: { en: 'All films', ko: '영화 목록' },
   watchFilm: { en: 'Watch the film', ko: '영화 보기' },
-  viewFilm: { en: 'About the film', ko: '영화 자세히' },
-  nextFilm: { en: 'Next film', ko: '다음 영화' },
+  otherFilms: { en: 'Other films', ko: '다른 영화' },
+  latestFilm: { en: 'Latest film', ko: '최근 영화' },
+  all: { en: 'All', ko: '전체' },
   year: { en: 'Year', ko: '연도' },
   format: { en: 'Format', ko: '형식' },
   runtime: { en: 'Running time', ko: '상영 시간' },
@@ -98,6 +100,12 @@ export const FORMAT: Record<string, Bi> = {
   feature: { en: 'Feature', ko: '장편' },
   short: { en: 'Short', ko: '단편' },
   mv: { en: 'Music film', ko: '뮤직 필름' },
+};
+
+/** How wide a film's picture is drawn in the three-column grid (global.css, .film-grid). */
+export const FILM_SIZES = {
+  lead: '(max-width: 960px) 94vw, (max-width: 1700px) 768px, 48vw',
+  tile: '(max-width: 960px) 48vw, (max-width: 1700px) 370px, 24vw',
 };
 
 export async function publishedFilms() {

@@ -1,0 +1,218 @@
+---
+/**
+ * One film: its key art at 16:9, the title with its other-language name, and one line of
+ * facts. The whole tile leads to the film. `full` also carries the logline and the
+ * festival honours, which show only while the tile is the large one (`.is-lead`), so the
+ * filter on the film page can hand that place to another film (src/scripts/films.ts).
+ */
+import type { CollectionEntry } from 'astro:content';
+import T from './T.astro';
+import Laurel from './Laurel.astro';
+import { FILM_SIZES, FORMAT, getSettings, laurelsOf, runtimeOf, UI, type Bi } from '../lib/site';
+import { pic, resolveImage, withBase } from '../lib/media';
+
+interface Props {
+  film: CollectionEntry<'films'>;
+  lead?: boolean;
+  full?: boolean;
+  heading?: 'h2' | 'h3';
+  note?: Bi; // said before the facts, e.g. "Latest film"
+  delay?: number; // ms before it comes into focus
+  sizes?: string;
+}
+const { film, lead = false, full = lead, heading: H = 'h2', note, delay = 0, sizes = lead ? FILM_SIZES.lead : FILM_SIZES.tile } = Astro.props;
+const d = film.data;
+const en = d.title_en ?? d.title_ko ?? film.id;
+const ko = d.title_ko ?? d.title_en ?? film.id;
+const m = resolveImage(d.still ?? d.stills[0]);
+const still = m ? await pic(m) : undefined;
+const pg = (await getSettings()).pigments;
+const fmt = d.format ? FORMAT[d.format] : undefined;
+const rt = runtimeOf(d.runtime);
+const facts = (l: 'en' | 'ko') => [note?.[l], [d.year, fmt?.[l], rt?.[l]].filter(Boolean).join(' · ')].filter(Boolean).join(', ');
+const { laurels, lines } = laurelsOf(d.festivals);
+---
+<article class:list={['film', { 'is-lead': lead }]} data-format={d.format}>
+  <div class="film__pic" data-reveal="fade" style={`--d:${delay};--p0:${pg.ultramarine};--p1:${pg.vermilion};--p2:${pg.viridian}`}>
+    {still ? (
+      <img src={still.src} srcset={still.srcset} sizes={sizes} width={still.w} height={still.h} alt="" loading={lead ? 'eager' : 'lazy'} decoding="async" style={`object-position:${d.focus ?? 'center'}`} />
+    ) : (
+      <span class="film__none" aria-hidden="true"></span>
+    )}
+  </div>
+  <div class="film__txt" data-reveal="fade" style={`--d:${delay + 180}`}>
+    <div class="film__say">
+      {!d.published && <T as="p" class="film__draft" t={UI.draft} />}
+      <H class="film__t">
+        <a href={withBase(`/film/${film.id}/`)}>
+          <span data-l={ko !== en ? 'en' : undefined}>{en}</span>
+          {ko !== en && <span data-l="ko" lang="ko">{ko}</span>}
+        </a>
+        {ko !== en && (
+          <small class="film__alt">
+            <span data-l="en" lang="ko">{ko}</span>
+            <span data-l="ko" lang="en">{en}</span>
+          </small>
+        )}
+      </H>
+      {full && (d.logline_en || d.logline_ko) && <T as="p" class="film__log film__more" en={d.logline_en} ko={d.logline_ko} />}
+      <T as="p" class="film__m" en={facts('en')} ko={facts('ko')} />
+    </div>
+    {full && (laurels.length > 0 || lines.length > 0) && (
+      <div class="film__hon film__more">
+        {laurels.map((l) => (
+          <Laurel name={l.name} award={l.award} year={l.year} />
+        ))}
+        {lines.map((x) => (
+          <T as="p" class="film__line" en={x.en} ko={x.ko} />
+        ))}
+      </div>
+    )}
+  </div>
+</article>
+
+<style>
+  .film {
+    position: relative;
+    min-width: 0;
+    transition:
+      opacity 600ms ease,
+      filter 600ms ease;
+  }
+  .film__pic {
+    --from: 1.03;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--ink) 7%, var(--ground));
+  }
+  .film__pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* no picture yet: the site's pigments, out of focus */
+  .film__none {
+    position: absolute;
+    inset: -10%;
+    background:
+      radial-gradient(38% 62% at 22% 46%, color-mix(in srgb, var(--p0) 68%, transparent), transparent 72%),
+      radial-gradient(30% 70% at 52% 58%, color-mix(in srgb, var(--p2) 58%, transparent), transparent 72%),
+      radial-gradient(30% 60% at 76% 40%, color-mix(in srgb, var(--p1) 60%, transparent), transparent 72%);
+    filter: blur(24px);
+    opacity: 0.6;
+  }
+  .film__txt {
+    margin-top: 12px;
+  }
+  .film__t {
+    font: 400 clamp(20px, 1.7vw, 26px) / 1.12 var(--f-display);
+    text-wrap: balance;
+  }
+  .film__t a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color 300ms ease;
+  }
+  /* the link covers the whole tile */
+  .film__t a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .film:hover .film__t a {
+    text-decoration-color: currentColor;
+  }
+  .film__t a:focus-visible {
+    outline: none;
+  }
+  .film:has(a:focus-visible) .film__pic {
+    outline: 1.5px solid var(--ink);
+    outline-offset: 4px;
+  }
+  .film__alt {
+    margin-left: 0.3em;
+    font-size: 0.66em;
+    color: var(--ink-2);
+  }
+  .film__m,
+  .film__line,
+  .film__draft {
+    margin-top: 5px;
+    font: 400 14px/1.45 var(--f-ui);
+    color: var(--ink-2);
+  }
+  .film__log {
+    margin-top: 10px;
+    max-width: 58ch;
+    font-size: 15px;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .film:not(.is-lead) .film__more {
+    display: none;
+  }
+
+  /* the large one: two columns wide, two rows tall, its honours beside the words */
+  .is-lead .film__txt {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 18px 32px;
+  }
+  .is-lead .film__say {
+    flex: 1 1 340px;
+    min-width: 0;
+  }
+  .is-lead .film__t {
+    font-size: clamp(32px, 2.95vw, 46px);
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .is-lead .film__alt {
+    font-size: 0.5em;
+    letter-spacing: 0;
+  }
+  .is-lead .film__m {
+    margin-top: 8px;
+  }
+  .film__hon {
+    flex: 0 1 auto;
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+  .film__line {
+    margin: 0;
+    max-width: 30ch;
+  }
+  /* once in focus the large picture drifts very slowly closer */
+  @media (prefers-reduced-motion: no-preference) {
+    .is-lead .film__pic.is-in img {
+      animation: film-push 24s ease-out 1.7s forwards;
+    }
+  }
+  @keyframes film-push {
+    to {
+      transform: scale(1.05);
+    }
+  }
+  @media (max-width: 640px) {
+    .film__txt {
+      margin-top: 10px;
+    }
+    .film__m {
+      font-size: 13px;
+    }
+    .is-lead .film__txt {
+      margin-top: 14px;
+    }
+    .is-lead .film__m {
+      font-size: 14px;
+    }
+  }
+</style>

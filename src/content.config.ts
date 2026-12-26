@@ -97,7 +97,7 @@ const films = defineCollection({
   }),
 });
 
-/* ── About and Music ─────────────────────────────────────────────────────── */
+/* ── About, Music and Contact ─────────────────────────────────────────────────────── */
 const pages = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/pages' }),
   schema: z.object({
@@ -129,6 +129,13 @@ const pages = defineCollection({
     intro_en: text(),
     intro_ko: text(),
     links: links(),
+    // contact (statement_en/ko are shared with about)
+    text_en: text(),
+    text_ko: text(),
+    kinds: z
+      .array(z.object({ title_en: text(), title_ko: text() }).nullish())
+      .nullish()
+      .transform((v) => (v ?? []).filter((x): x is NonNullable<typeof x> => !!x && !!(x.title_en || x.title_ko))),
   }),
 });
 
@@ -168,6 +175,8 @@ const settings = defineCollection({
         music_ko: text(),
         about_en: text(),
         about_ko: text(),
+        contact_en: text(),
+        contact_ko: text(),
       })
       .nullish()
       .transform((v) => v ?? {}),

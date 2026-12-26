@@ -5,7 +5,7 @@ import { SITE, BASE, GITHUB_OWNER, GITHUB_REPO } from '../../../site.config.mjs'
  * Sveltia CMS configuration, generated so the site URL and base path always match
  * site.config.mjs. Everything the owner sees is in Korean.
  *
- * Sidebar order: 사이트 설정, 영화, 회화, 콩테·파스텔, 디지털, 음악, 소개 (film leads).
+ * Sidebar order: 사이트 설정, 영화, 회화, 콩테·파스텔, 디지털, 음악, 소개, 의뢰·연락 (film leads).
  *
  * Art categories are ONE file each (src/content/art/<category>.yml) holding the list
  * of works, because that is what gives drag-and-drop ordering of the works in
@@ -181,6 +181,8 @@ const config = {
                 { name: 'music_ko', label: '음악 (한국어)', widget: 'string', default: '음악' },
                 { name: 'about_en', label: '소개 (영어)', widget: 'string', default: 'About' },
                 { name: 'about_ko', label: '소개 (한국어)', widget: 'string', default: '소개' },
+                { name: 'contact_en', label: '의뢰·연락 (영어)', widget: 'string', default: 'Contact' },
+                { name: 'contact_ko', label: '의뢰·연락 (한국어)', widget: 'string', default: '의뢰·연락' },
               ],
             },
             { name: 'email', label: '연락 이메일', widget: 'string', required: false },
@@ -245,7 +247,7 @@ const config = {
         { name: 'role_ko', label: '맡은 일 (한국어)', widget: 'string', required: false, hint: '예: 감독 · 각본' },
         { name: 'logline_en', label: '한 줄 소개 (영어)', widget: 'string', required: false },
         { name: 'logline_ko', label: '한 줄 소개 (한국어)', widget: 'string', required: false },
-        { name: 'still', label: '대표 이미지 (키아트·스틸)', widget: 'image', required: false, ...folder('film'), hint: `영화 목록에는 화면 폭 가득 가로로 길게(2.39:1), 영화 페이지 맨 위에는 16:9로 보입니다. 1920px 이상 권장. ${UPLOAD_HINT}` },
+        { name: 'still', label: '대표 이미지 (키아트·스틸)', widget: 'image', required: false, ...folder('film'), hint: `어디에서나 16:9로 보입니다. 순서가 맨 앞인 영화는 영화 목록에서 크게 나옵니다. 1920px 이상 권장. ${UPLOAD_HINT}` },
         {
           name: 'focus',
           label: '대표 스틸에서 살릴 부분',
@@ -264,7 +266,7 @@ const config = {
           ],
           hint: '가로로 길게 잘릴 때 어느 쪽을 남길지 고릅니다.',
         },
-        { name: 'trailer', label: '예고편·영상 주소', widget: 'string', required: false, hint: 'YouTube 또는 Vimeo 주소. 영화 페이지 맨 위에 대표 이미지와 재생 버튼으로 크게 나오고, 누르면 재생됩니다.' },
+        { name: 'trailer', label: '예고편·영상 주소', widget: 'string', required: false, hint: 'YouTube 또는 Vimeo 주소. 영화 페이지 맨 위에 대표 이미지와 재생 버튼으로 나오고, 누르면 재생됩니다.' },
         { name: 'full_film', label: '예고편이 아니라 영화 전체 영상', widget: 'boolean', default: false, required: false, hint: '켜면 버튼이 "Play the trailer" 대신 "Watch the film"(영화 보기)으로 나옵니다.' },
         { name: 'synopsis_en', label: '시놉시스 (영어)', widget: 'text', required: false, hint: '빈 줄을 넣으면 새 문단이 됩니다.' },
         { name: 'synopsis_ko', label: '시놉시스 (한국어)', widget: 'text', required: false },
@@ -369,7 +371,7 @@ const config = {
               required: false,
               collapsed: true,
               summary: '{{fields.title_ko}} {{fields.title_en}}',
-              hint: '"누르면 갈 페이지"가 영화인 칸은 영화 세 편의 대표 이미지와 함께 크게 나오고, 나머지(회화·음악)는 그 아래 나란히 나옵니다.',
+              hint: '"누르면 갈 페이지"가 영화인 칸은 영화 세 편의 대표 이미지와 함께 나오고, 나머지(회화·음악)는 그 아래 나란히 나옵니다.',
               fields: [
                 { name: 'title_en', label: '이름 (영어)', widget: 'string', required: false },
                 { name: 'title_ko', label: '이름 (한국어)', widget: 'string', required: false },
@@ -422,7 +424,38 @@ const config = {
             { name: 'video', label: '또는 영상 주소', widget: 'string', required: false, hint: '파일 대신 YouTube·Vimeo 주소를 쓸 때만 적으세요. 파일이 있으면 파일이 먼저입니다.' },
             { name: 'video_caption_en', label: '영상 설명 (영어)', widget: 'string', required: false },
             { name: 'video_caption_ko', label: '영상 설명 (한국어)', widget: 'string', required: false },
-            { name: 'address', label: '주소', widget: 'text', required: false, hint: '페이지 맨 아래 연락처 밑에 작게 나옵니다. 줄바꿈이 그대로 보입니다.' },
+            { name: 'address', label: '주소', widget: 'text', required: false, hint: '소개 페이지 맨 아래와 의뢰·연락 페이지에 작게 나옵니다. 줄바꿈이 그대로 보입니다.' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'contact',
+      label: '의뢰·연락',
+      files: [
+        {
+          name: 'contact',
+          label: '의뢰·연락 페이지',
+          file: 'src/content/pages/contact.md',
+          fields: [
+            { name: 'statement_en', label: '한 문장 (영어)', widget: 'text', required: false, hint: '페이지 왼쪽에 크게 놓이는 한 문장' },
+            { name: 'statement_ko', label: '한 문장 (한국어)', widget: 'text', required: false },
+            { name: 'text_en', label: '안내 글 (영어)', widget: 'text', required: false, hint: '한 문장 아래에 작게 나옵니다.' },
+            { name: 'text_ko', label: '안내 글 (한국어)', widget: 'text', required: false },
+            {
+              name: 'kinds',
+              label: '의뢰 종류',
+              label_singular: '종류',
+              widget: 'list',
+              required: false,
+              collapsed: true,
+              summary: '{{fields.title_ko}} {{fields.title_en}}',
+              hint: '보내는 사람이 고르는 항목. 끌어서 순서를 바꿉니다. 받을 이메일은 "사이트 설정"의 연락 이메일, 주소는 "소개"에서 바꿉니다.',
+              fields: [
+                { name: 'title_en', label: '이름 (영어)', widget: 'string', required: false },
+                { name: 'title_ko', label: '이름 (한국어)', widget: 'string', required: false },
+              ],
+            },
           ],
         },
       ],

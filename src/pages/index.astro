@@ -2,17 +2,18 @@
 /**
  * Home: the pigment flow (no artwork on this first screen, the owner's rule). Scrolling
  * down dissolves the wordmark back into the pigment, which sinks into the ground, and the
- * rooms come into focus over it, one after another: Film first, then the art, music and
- * about. Pointing at a room keeps it sharp while the others soften, turns its name to a
- * pigment colour and floods the ground with that room's colours. A click or tap anywhere
- * lets one drop fall into the pigment.
+ * rooms come into focus over it, one after another, as one compact list with the latest
+ * film beside it. Pointing at a room keeps it sharp while the others soften, turns its name
+ * to a pigment colour and floods the ground with that room's colours. A click or tap
+ * anywhere lets one drop fall into the pigment.
  */
 import Base from '../layouts/Base.astro';
 import T from '../components/T.astro';
+import FilmTile from '../components/FilmTile.astro';
 import { getEntry } from 'astro:content';
-import { getSettings, navItems, publishedFilms, wordmarkOf } from '../lib/site';
+import { getSettings, navItems, publishedFilms, UI, wordmarkOf } from '../lib/site';
 import { getWorks } from '../lib/art';
-import { pic, resolveImage, withBase } from '../lib/media';
+import { withBase } from '../lib/media';
 
 const s = await getSettings();
 const word = wordmarkOf(s);
@@ -20,33 +21,20 @@ const p = s.pigments;
 const pig = [p.ultramarine, p.vermilion, p.viridian, p.ochre];
 const nav = navItems(s);
 
-// what each room shows when pointed at, and how much is in it
+// how much is in each room
 const films = await publishedFilms();
-const filmMedia = films[0] ? resolveImage(films[0].data.still ?? films[0].data.stills[0]) : undefined;
-const art = Object.fromEntries(
-  await Promise.all(['painting', 'conte-pastel', 'digital'].map(async (c) => [c, await getWorks(c)] as const)),
-);
 const about = (await getEntry('pages', 'about'))?.data;
 const music = (await getEntry('pages', 'music'))?.data;
-const aboutMedia = resolveImage(about?.portrait);
 const rooms = await Promise.all(
   nav.map(async (n) => {
-    let img: Awaited<ReturnType<typeof pic>> | undefined;
     let meta: { en: string; ko: string } | undefined;
-    if (n.key === 'film') {
-      img = filmMedia ? await pic(filmMedia) : undefined;
-      meta = { en: `${films.length} ${films.length === 1 ? 'film' : 'films'}`, ko: `${films.length}편` };
-    } else if (n.key in art) {
-      const w = art[n.key];
-      img = w[0]?.pic;
-      meta = { en: `${w.length} works`, ko: `${w.length}점` };
-    } else if (n.key === 'music') {
-      meta = { en: music?.name ?? 'gogolala', ko: music?.name ?? 'gogolala' };
-    } else if (n.key === 'about') {
-      img = aboutMedia ? await pic(aboutMedia) : undefined;
-      meta = { en: about?.heading ?? 'goll', ko: about?.heading ?? 'goll' };
-    }
-    return { ...n, img, meta };
+    if (n.key === 'film') meta = { en: `${films.length} ${films.length === 1 ? 'film' : 'films'}`, ko: `${films.length}편` };
+    else if (n.key === 'painting' || n.key === 'conte-pastel' || n.key === 'digital') {
+      const { length } = await getWorks(n.key);
+      meta = { en: `${length} works`, ko: `${length}점` };
+    } else if (n.key === 'music') meta = { en: music?.name ?? 'gogolala', ko: music?.name ?? 'gogolala' };
+    else if (n.key === 'about') meta = { en: about?.heading ?? 'goll', ko: about?.heading ?? 'goll' };
+    return { ...n, meta };
   }),
 );
 // the colours the ground takes while a room is pointed at
@@ -57,6 +45,7 @@ const ROOM_PAL: Record<string, string[]> = {
   digital: ['#E0218A', '#22B14C', '#F2671E', '#2B6BE0'],
   music: ['#1C2B94', '#5B3FA8', '#0A6B5C', '#6EC4B7'],
   about: ['#DB3821', '#1C2B94', '#F2B833', '#0A6B5C'],
+  contact: ['#0A6B5C', '#F2B833', '#1C2B94', '#6EC4B7'],
 };
 ---
 <Base home page="home">
@@ -86,30 +75,32 @@ const ROOM_PAL: Record<string, string[]> = {
     style={`--p0:${pig[0]};--p1:${pig[1]};--p2:${pig[2]};--p3:${pig[3]}`}
   >
     {(s.roles_en || s.roles_ko) && <T as="p" class="rooms__roles" en={s.roles_en} ko={s.roles_ko} />}
-    <ul class="rooms__list">
-      {
-        rooms.map((r, i) => (
-          <li class="room" data-pal={(ROOM_PAL[r.key] ?? pig).join(',')} style={`--pc:var(--p${[1, 3, 2, 0][i % 4]})`}>
-            <a class="room__a" href={withBase(r.path)}>
-              <span class="room__name">
-                <span data-l="en">{r.en}</span>
-                <span data-l="ko" lang="ko">{r.ko}</span>
-              </span>
-              <span class="room__alt">
-                <span data-l="en" lang="ko">{r.ko}</span>
-                <span data-l="ko">{r.en}</span>
-              </span>
-              {r.meta && <T as="span" class="room__meta" en={r.meta.en} ko={r.meta.ko} />}
-              {r.img && (
-                <span class:list={['room__img', { 'room__img--wide': r.key === 'film' }]} aria-hidden="true">
-                  <img src={r.img.src} srcset={r.img.srcset} sizes="72px" alt="" loading="lazy" decoding="async" />
+    <div class="rooms__in">
+      <ul class="rooms__list">
+        {
+          rooms.map((r, i) => (
+            <li class="room" data-pal={(ROOM_PAL[r.key] ?? pig).join(',')} style={`--pc:var(--p${[1, 3, 2, 0][i % 4]})`}>
+              <a class="room__a" href={withBase(r.path)}>
+                <span class="room__name">
+                  <span data-l="en">{r.en}</span>
+                  <span data-l="ko" lang="ko">{r.ko}</span>
                 </span>
-              )}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+                <span class="room__alt">
+                  <span data-l="en" lang="ko">{r.ko}</span>
+                  <span data-l="ko" lang="en">{r.en}</span>
+                </span>
+                {r.meta && <T as="span" class="room__meta" en={r.meta.en} ko={r.meta.ko} />}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      {films[0] && (
+        <div class="rooms__film">
+          <FilmTile film={films[0]} note={UI.latestFilm} sizes="(max-width: 960px) 94vw, (max-width: 1700px) 640px, 40vw" />
+        </div>
+      )}
+    </div>
     <footer class="rooms__foot">
       <span>© {new Date().getFullYear()} {s.site_title || 'gollshow'}</span>
       <span class="rooms__links">
@@ -125,6 +116,7 @@ const ROOM_PAL: Record<string, string[]> = {
   import '../scripts/hero';
   import '../scripts/sound';
   import '../scripts/rooms';
+  import '../scripts/reveal';
 </script>
 
 <style>
@@ -180,7 +172,7 @@ const ROOM_PAL: Record<string, string[]> = {
   .sound {
     position: absolute;
     z-index: 2;
-    left: 28px;
+    left: var(--edge);
     bottom: calc(22px + env(safe-area-inset-bottom, 0px));
     display: inline-flex;
     align-items: center;
@@ -263,27 +255,32 @@ const ROOM_PAL: Record<string, string[]> = {
     width: 100%;
     max-width: var(--max);
     margin: 0 auto;
-    padding: clamp(64px, 10vh, 120px) var(--gutter) 28px;
-    min-height: 100vh;
+    padding: clamp(56px, 9vh, 104px) var(--gutter) 28px;
+    min-height: 88vh; /* enough to scroll for the pigment to sink all the way (hero.ts) */
     display: flex;
     flex-direction: column;
   }
   .rooms__roles {
-    font: 400 14px/1.5 var(--f-nav);
-    color: var(--ink-2);
-    margin-bottom: clamp(20px, 3vw, 36px);
+    font: 400 15px/1.5 var(--f-nav);
+    margin-bottom: 22px;
+  }
+  .rooms__in {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 48px clamp(32px, 5vw, 72px);
+    align-items: start;
   }
   .rooms__list {
     border-bottom: 1px solid var(--line);
   }
+  .rooms__film :global(.film__t) {
+    font-size: clamp(26px, 2.2vw, 34px);
+  }
   .room__a {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name meta' 'alt meta';
-    align-items: end;
-    column-gap: 24px;
-    padding: clamp(14px, 1.8vw, 26px) 0 clamp(16px, 2vw, 28px);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 11px 0 10px;
   }
   /* the rule above each room draws in from the left */
   .room {
@@ -301,10 +298,8 @@ const ROOM_PAL: Record<string, string[]> = {
     transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .room__name {
-    grid-area: name;
-    font: 400 clamp(52px, 8.4vw, 136px) / 0.9 var(--f-display);
-    letter-spacing: -0.016em;
-    justify-self: start;
+    font: 400 clamp(32px, 2.7vw, 42px) / 1 var(--f-display);
+    letter-spacing: -0.008em;
     transition:
       opacity 1.5s ease,
       filter 1.9s cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -320,10 +315,9 @@ const ROOM_PAL: Record<string, string[]> = {
       transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .room__alt,
-  .room__meta,
-  .room__img {
+  .room__meta {
     transition:
-      opacity 1.2s ease 0.9s,
+      opacity 1.2s ease 0.6s,
       color 600ms ease;
   }
   /* before a room has come into focus (only when scripts run; without them everything is simply there) */
@@ -332,43 +326,33 @@ const ROOM_PAL: Record<string, string[]> = {
   }
   :global(.js) .room:not(.is-go) .room__name {
     opacity: 0;
-    filter: blur(22px);
-    letter-spacing: 0.05em;
+    filter: blur(14px);
+    letter-spacing: 0.04em;
   }
   :global(.js) .room:not(.is-go) .room__alt,
-  :global(.js) .room:not(.is-go) .room__meta,
-  :global(.js) .room:not(.is-go) .room__img {
+  :global(.js) .room:not(.is-go) .room__meta {
     opacity: 0;
   }
   /* pointing at one room keeps it sharp and lets the others go softly out of focus */
   @media (hover: hover) and (pointer: fine) {
     .rooms__list:has(.room__a:hover) .room.is-settled:not(:has(.room__a:hover)) .room__name {
-      filter: blur(3px);
-      opacity: 0.42;
+      filter: blur(2px);
+      opacity: 0.45;
     }
   }
   :global(html[data-lang='ko']) .room__name {
-    font-size: clamp(42px, 6.6vw, 106px);
-    line-height: 1.05;
-    letter-spacing: -0.01em;
+    font-size: clamp(27px, 2.3vw, 36px);
+    line-height: 1.16;
   }
-  .room__alt {
-    grid-area: alt;
-    margin-top: 8px;
-    font: 400 14px/1.3 var(--f-ui);
+  .room__alt,
+  .room__meta {
+    font: 400 14px/1.3 var(--f-nav);
     color: var(--ink-2);
   }
   .room__meta {
-    grid-area: meta;
-    align-self: end;
-    font: 400 14px/1.3 var(--f-nav);
-    color: var(--ink-2);
+    margin-left: auto;
+    text-align: right;
     font-variant-numeric: tabular-nums;
-    padding-bottom: 4px;
-  }
-  /* the small image is for phones only */
-  .room__img {
-    display: none;
   }
   /* pointing at a room: its name takes the room's pigment, lifted a little so it reads on the ground */
   .room__a:hover .room__name,
@@ -387,8 +371,7 @@ const ROOM_PAL: Record<string, string[]> = {
     }
     .room::before,
     .room__alt,
-    .room__meta,
-    .room__img {
+    .room__meta {
       transition: none;
     }
     .room__a:hover .room__name,
@@ -415,30 +398,9 @@ const ROOM_PAL: Record<string, string[]> = {
     color: var(--ink);
   }
 
-  @media (max-width: 760px) {
-    .sound {
-      left: 16px;
-    }
-    .room__a {
-      grid-template-columns: minmax(0, 1fr) 72px;
-      grid-template-areas: 'name img' 'alt img' 'meta img';
-      align-items: center;
-      row-gap: 4px;
-    }
-    .room__meta {
-      padding-bottom: 0;
-    }
-    .room__img {
-      display: block;
-      grid-area: img;
-      width: 72px;
-      height: 72px;
-      overflow: hidden;
-    }
-    .room__img img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+  @media (max-width: 960px) {
+    .rooms__in {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
